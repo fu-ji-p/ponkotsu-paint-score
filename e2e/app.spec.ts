@@ -301,6 +301,8 @@ test('C6: 一度開いたあとは、オフラインでも開いて遊べる', a
   await page.reload();
   await main(page).click();
   await main(page).click();
+  // 「おまかせ」だとプレイヤー2が回答者になることがあるので、固定する
+  await page.getByRole('radio', { name: 'プレイヤー1', exact: true }).click();
   await main(page).click();
   await expect(page.getByTestId('round-title')).toContainText('1 / 3');
   await setStrokes(page, 'プレイヤー2', 3);
