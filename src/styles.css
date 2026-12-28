@@ -586,11 +586,13 @@ button:disabled {
   gap: 8px;
 }
 
+/* ボタンが5つ並ぶので、名前の下に入力欄を置く */
 .stroke-row {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 8px 8px 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 10px 10px;
   background: var(--card);
   border: 2px solid var(--line);
   border-radius: var(--radius);
@@ -601,8 +603,16 @@ button:disabled {
   border: none;
 }
 
+.stroke-row .stepper {
+  justify-content: center;
+}
+
+.stroke-row .step-btn {
+  flex: 0 1 52px;
+  min-width: 44px;
+}
+
 .stroke-name {
-  flex: 1;
   min-width: 0;
   font-size: 19px;
   font-weight: 700;
@@ -627,6 +637,11 @@ button:disabled {
   font-weight: 700;
   line-height: 1;
   box-shadow: 0 2px 0 var(--ink);
+}
+
+.step-btn.big-step {
+  border-radius: 14px;
+  font-size: 20px;
 }
 
 .step-btn:disabled {

@@ -342,3 +342,35 @@ test('チーム戦：周数でお題数が決まり、＋／−で細かく直�
   await main(page).click();
   await expect(page.getByTestId('round-title')).toContainText('1 / 3');
 });
+
+test('画数は −5／＋5 でも変えられ、範囲の端で止まる', async ({ page }) => {
+  await toSetup(page, ['A', 'B', 'C']);
+  await page.getByRole('radio', { name: 'A', exact: true }).click();
+  await main(page).click();
+  const btn = (label: string) => page.getByRole('button', { name: label, exact: true });
+  const value = (n: number) => expect(page.getByRole('button', { name: new RegExp(`^B の画数 ${n}$`) })).toBeVisible();
+
+  await expect(btn('B 5へらす')).toBeDisabled();
+  await btn('B 5ふやす').click(); // まだ空なら 5 になる
+  await value(5);
+  await btn('B 5ふやす').click();
+  await btn('B ふやす').click();
+  await value(11);
+  await btn('B 5へらす').click();
+  await btn('B 5へらす').click();
+  await value(1);
+  await btn('B 5ふやす').click();
+  await value(6);
+  await btn('B 5へらす').click();
+  await expect(btn('B 5へらす')).toBeDisabled();
+  await setStrokes(page, 'B', 97);
+  await btn('B 5ふやす').click();
+  await value(99);
+  await expect(btn('B 5ふやす')).toBeDisabled();
+
+  // 幅320pxのスマホでも横にはみ出さない
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const box = await btn('B 5ふやす').boundingBox();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+});

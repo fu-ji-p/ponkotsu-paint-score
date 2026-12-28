@@ -11,18 +11,32 @@ interface Props {
   onChange: (value: number | null) => void;
 }
 
-/** 画数の入力。＋／−と、キーボードを開かない数字パッド */
+/** 大きいボタンで一度に動かす数 */
+const BIG_STEP = 5;
+
+/** 画数の入力。＋／−（1ずつと5ずつ）と、キーボードを開かない数字パッド */
 export function Stepper({ label, value, min, max, onChange }: Props) {
   const [padOpen, setPadOpen] = useState(false);
   const has = typeof value === 'number';
+  // 範囲をはみ出すときは、下限か上限で止める
+  const add = (d: number) => onChange(Math.min(max, Math.max(min, (value ?? 0) + d)));
   return (
     <div className="stepper">
+      <button
+        type="button"
+        className="step-btn big-step"
+        aria-label={`${label} ${BIG_STEP}へらす`}
+        disabled={!has || value <= min}
+        onClick={() => add(-BIG_STEP)}
+      >
+        −{BIG_STEP}
+      </button>
       <button
         type="button"
         className="step-btn"
         aria-label={`${label} へらす`}
         disabled={!has || value <= min}
-        onClick={() => has && onChange(Math.max(min, value - 1))}
+        onClick={() => add(-1)}
       >
         −
       </button>
@@ -42,9 +56,18 @@ export function Stepper({ label, value, min, max, onChange }: Props) {
         className="step-btn"
         aria-label={`${label} ふやす`}
         disabled={has && value >= max}
-        onClick={() => onChange(has ? Math.min(max, value + 1) : Math.max(min, 1))}
+        onClick={() => add(1)}
       >
         ＋
+      </button>
+      <button
+        type="button"
+        className="step-btn big-step"
+        aria-label={`${label} ${BIG_STEP}ふやす`}
+        disabled={has && value >= max}
+        onClick={() => add(BIG_STEP)}
+      >
+        +{BIG_STEP}
       </button>
       {padOpen && (
         <NumPad
