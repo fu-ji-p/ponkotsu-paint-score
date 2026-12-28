@@ -307,3 +307,38 @@ test('C6: 一度開いたあとは、オフラインでも開いて遊べる', a
   await expect(page.getByTestId('round-title')).toContainText('1 / 3');
   await setStrokes(page, 'プレイヤー2', 3);
 });
+
+test('スタンダード：2周を選ぶと、1周で終わらず最初の回答者に戻る', async ({ page }) => {
+  await toSetup(page, ['A', 'B', 'C']);
+  await page.getByRole('radio', { name: 'A', exact: true }).click();
+  await expect(page.getByRole('radio', { name: '1周' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radio', { name: '2周' }).click();
+  await expect(page.getByTestId('lap-note')).toContainText('6');
+  await main(page).click();
+
+  const names = ['A', 'B', 'C'];
+  for (let i = 0; i < 6; i++) {
+    await expect(page.getByTestId('round-title')).toContainText(`${i + 1} / 6`);
+    await expect(page.getByTestId('answerer')).toHaveText(names[i % 3]);
+    for (const n of names) if (n !== names[i % 3]) await setStrokes(page, n, 3);
+    await main(page).click();
+    await correct(page).click();
+    await main(page).click();
+  }
+  await expect(page.getByTestId('winners')).toBeVisible();
+});
+
+test('チーム戦：周数でお題数が決まり、＋／−で細かく直せる', async ({ page }) => {
+  await toSetup(page, ['', '', '', '', '', '']);
+  await page.locator('[data-mode="team"]').click();
+  const rounds = page.getByTestId('total-rounds');
+  await expect(rounds).toHaveText('6');
+  await page.getByRole('radio', { name: '3周' }).click();
+  await expect(rounds).toHaveText('9');
+  await page.getByLabel('お題を ふやす').click();
+  await expect(rounds).toHaveText('10');
+  await expect(page.getByRole('radio', { name: '3周' })).toHaveAttribute('aria-checked', 'false');
+  await page.getByRole('radio', { name: '1周' }).click();
+  await main(page).click();
+  await expect(page.getByTestId('round-title')).toContainText('1 / 3');
+});

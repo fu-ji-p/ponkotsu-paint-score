@@ -30,8 +30,12 @@ export const TEAM_MAX_SIZE_GAP = 1;
 /** みんなでチーム戦のチーム数 */
 export const TEAM_COUNT_MIN = 2;
 export const TEAM_COUNT_MAX = 4;
-/** 仮決め：お題数の初期値 = 人数の多いチームの人数 × この値 */
+/** 仮決め：チーム戦・紅白の周数の初期値。お題数の初期値 = 人数の多いチームの人数 × この値 */
 export const ROUNDS_PER_MEMBER = 2;
+/** スタンダードの周数の初期値。1周 = 全員が1回ずつ回答者になる */
+export const STANDARD_DEFAULT_LAPS = 1;
+/** 選べる周数の上限（お題数が ROUNDS_MAX を超える周数は選べない） */
+export const LAPS_MAX = 5;
 
 /** スタンダードの得点 */
 export const STANDARD_DRAWER_POINTS = 2;

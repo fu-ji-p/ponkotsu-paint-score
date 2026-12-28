@@ -12,8 +12,10 @@ import {
   createGame,
   fillNames,
   getAvailableModes,
-  getDefaultTotalRounds,
+  getDefaultLaps,
   getFigureCardInitial,
+  getLapOptions,
+  getLapSize,
   getTeamCountOptions,
   isFigureCardForced,
   seatOrderTeams,
@@ -253,6 +255,8 @@ export function Setup({ names, lastMode, onBack, onStart }: SetupProps) {
   const [teamCount, setTeamCount] = useState(2);
   const count = countOptions.includes(teamCount) ? teamCount : (countOptions[0] ?? 2);
   const [assignment, setAssignment] = useState<Record<PlayerId, number>>({});
+  const [laps, setLaps] = useState<number | null>(null);
+  /** お題数を＋／−で直したときだけ入る（チーム戦・紅白） */
   const [rounds, setRounds] = useState<number | null>(null);
   const [figure, setFigure] = useState(false);
 
@@ -267,8 +271,11 @@ export function Setup({ names, lastMode, onBack, onStart }: SetupProps) {
   const teams = hasTeams ? buildTeams(players, assign, looks.map((l) => l.name)) : [];
   const sizes = teams.map((t) => t.memberIds.length);
   const teamError = hasTeams ? validateTeams(players, assign, count) : null;
-  const defaultRounds = mode ? getDefaultTotalRounds(mode, n, sizes) : 1;
-  const totalRounds = rounds ?? defaultRounds;
+  const lapSize = mode ? getLapSize(mode, n, sizes) : 1;
+  const lapOptions = mode ? getLapOptions(mode, lapSize) : [];
+  // チームの人数が変わって選べなくなった周数は、選べる最大にそろえる
+  const lapCount = mode ? Math.min(laps ?? getDefaultLaps(mode), lapOptions.at(-1) ?? 1) : 1;
+  const totalRounds = rounds ?? lapSize * lapCount;
   const forced = mode ? isFigureCardForced(mode, sizes) : false;
   const useFigure = mode !== 'duet' && (forced || figure);
   const cards = mode === 'redwhite' && useFigure && !teamError ? getFigureCardInitial(teams) : null;
@@ -289,6 +296,7 @@ export function Setup({ names, lastMode, onBack, onStart }: SetupProps) {
         teams,
         firstAnswererId,
         totalRounds,
+        laps: lapCount,
         useFigureCards: useFigure,
       }),
     );
@@ -322,6 +330,7 @@ export function Setup({ names, lastMode, onBack, onStart }: SetupProps) {
                 disabled={!ok}
                 onClick={() => {
                   setMode(m);
+                  setLaps(null);
                   setRounds(null);
                 }}
               >
@@ -357,8 +366,36 @@ export function Setup({ names, lastMode, onBack, onStart }: SetupProps) {
                 </button>
               ))}
             </div>
-            <p className="hint">
-              <F t={`${W.topic}は ${n}{回|かい}。みんなが 1{回|かい}ずつ ${W.answerer}に なります。`} />
+          </section>
+        )}
+        {mode === 'standard' && (
+          <section className="card">
+            <h2>
+              <F t="{何周|なんしゅう} する？" />
+            </h2>
+            <div className="chips" role="radiogroup" aria-label="何周するか">
+              {lapOptions.map((l) => {
+                const selected = totalRounds === l * lapSize;
+                return (
+                  <button
+                    type="button"
+                    key={l}
+                    role="radio"
+                    aria-checked={selected}
+                    aria-label={`${l}周`}
+                    className={`chip${selected ? ' selected' : ''}`}
+                    onClick={() => {
+                      setLaps(l);
+                      setRounds(null);
+                    }}
+                  >
+                    <F t={`${l}{周|しゅう}`} />
+                  </button>
+                );
+              })}
+            </div>
+            <p className="hint" data-testid="lap-note">
+              <F t={`${W.topic}は ${totalRounds}{回|かい}。みんなが ${lapCount}{回|かい}ずつ ${W.answerer}に なります。`} />
             </p>
           </section>
         )}
@@ -436,8 +473,32 @@ export function Setup({ names, lastMode, onBack, onStart }: SetupProps) {
 
             <section className="card">
               <h2>
-                <F t={`${W.topic}の {数|かず}`} />
+                <F t="{何周|なんしゅう} する？" />
               </h2>
+              <div className="chips" role="radiogroup" aria-label="何周するか">
+                {lapOptions.map((l) => {
+                  const selected = totalRounds === l * lapSize;
+                  return (
+                    <button
+                      type="button"
+                      key={l}
+                      role="radio"
+                      aria-checked={selected}
+                      aria-label={`${l}周`}
+                      className={`chip${selected ? ' selected' : ''}`}
+                      onClick={() => {
+                        setLaps(l);
+                        setRounds(null);
+                      }}
+                    >
+                      <F t={`${l}{周|しゅう}`} />
+                    </button>
+                  );
+                })}
+              </div>
+              <h3>
+                <F t={`${W.topic}の {数|かず}`} />
+              </h3>
               <div className="stepper">
                 <button type="button" className="step-btn" aria-label="お題を へらす" disabled={totalRounds <= ROUNDS_MIN} onClick={() => setRounds(totalRounds - 1)}>
                   −
@@ -450,7 +511,7 @@ export function Setup({ names, lastMode, onBack, onStart }: SetupProps) {
                 </button>
               </div>
               <p className="hint">
-                <F t={`めやすは ${defaultRounds}（1チームの {人数|にんずう}×2）`} />
+                <F t={`1{周|しゅう}は ${lapSize}{回|かい}。＋と − で こまかく かえられます。`} />
               </p>
             </section>
           </>

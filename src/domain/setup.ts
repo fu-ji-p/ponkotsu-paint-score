@@ -1,12 +1,14 @@
 import {
   DUET_SETS,
   FIGURE_CARDS_FORCED_WHEN_UNEVEN,
+  LAPS_MAX,
   MODE_IDS,
   MODE_PLAYERS,
   NAME_MAX_LENGTH,
   ROUNDS_MAX,
   ROUNDS_MIN,
   ROUNDS_PER_MEMBER,
+  STANDARD_DEFAULT_LAPS,
   TEAM_COUNT_MAX,
   TEAM_COUNT_MIN,
   TEAM_MAX_SIZE_GAP,
@@ -98,12 +100,28 @@ export function buildTeams(
   }));
 }
 
-/** お題数の初期値。人数が違うときは多いほうを使う */
-export function getDefaultTotalRounds(mode: ModeId, playerCount: number, teamSizes: number[]): number {
+/** 1周のお題数。全員に1回は回答者（チーム戦は描く人）が回る数。人数が違うときは多いほうを使う */
+export function getLapSize(mode: ModeId, playerCount: number, teamSizes: number[]): number {
   if (mode === 'standard') return playerCount;
   if (mode === 'duet') return DUET_SETS;
-  const largest = teamSizes.length ? Math.max(...teamSizes) : 1;
-  return clampRounds(largest * ROUNDS_PER_MEMBER);
+  return teamSizes.length ? Math.max(...teamSizes) : 1;
+}
+
+/** 周数の初期値 */
+export const getDefaultLaps = (mode: ModeId): number =>
+  mode === 'team' || mode === 'redwhite' ? ROUNDS_PER_MEMBER : STANDARD_DEFAULT_LAPS;
+
+/** 選べる周数。デュエットは7セットと決まっているので選べない */
+export function getLapOptions(mode: ModeId, lapSize: number): number[] {
+  if (mode === 'duet') return [];
+  const max = Math.max(1, Math.min(LAPS_MAX, Math.floor(ROUNDS_MAX / lapSize)));
+  return Array.from({ length: max }, (_, i) => i + 1);
+}
+
+/** お題数の初期値 */
+export function getDefaultTotalRounds(mode: ModeId, playerCount: number, teamSizes: number[]): number {
+  const lapSize = getLapSize(mode, playerCount, teamSizes);
+  return mode === 'duet' ? lapSize : clampRounds(lapSize * getDefaultLaps(mode));
 }
 
 export const clampRounds = (n: number) => Math.min(ROUNDS_MAX, Math.max(ROUNDS_MIN, Math.round(n)));
@@ -124,7 +142,10 @@ export interface GameConfig {
   players: Player[];
   teams: Team[];
   firstAnswererId: PlayerId | null;
+  /** チーム戦と紅白だけ使う */
   totalRounds: number;
+  /** スタンダードだけ使う。省略すると1周 */
+  laps?: number;
   useFigureCards: boolean;
 }
 
@@ -134,6 +155,14 @@ export function createGame(config: GameConfig): Game {
   const hasTeams = mode === 'team' || mode === 'redwhite';
   const teams = hasTeams ? config.teams : [];
   const sizes = teams.map((t) => t.memberIds.length);
+  let totalRounds = getDefaultTotalRounds(mode, players.length, sizes);
+  if (hasTeams) totalRounds = clampRounds(config.totalRounds);
+  else if (mode === 'standard') {
+    // 途中の人で終わらないよう、必ず人数の倍数にする
+    const options = getLapOptions(mode, players.length);
+    const laps = options.includes(config.laps ?? 0) ? config.laps! : getDefaultLaps(mode);
+    totalRounds = players.length * laps;
+  }
   return {
     schemaVersion: 1,
     id: config.id,
@@ -141,9 +170,7 @@ export function createGame(config: GameConfig): Game {
     players,
     teams,
     firstAnswererId: mode === 'standard' ? (config.firstAnswererId ?? players[0].id) : null,
-    totalRounds: hasTeams
-      ? clampRounds(config.totalRounds)
-      : getDefaultTotalRounds(mode, players.length, sizes),
+    totalRounds,
     useFigureCards:
       mode === 'duet' ? false : isFigureCardForced(mode, sizes) || config.useFigureCards,
     rounds: [],

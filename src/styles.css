@@ -247,6 +247,10 @@ button:disabled {
   margin: 0;
 }
 
+.card h3 {
+  margin: 14px 0 6px;
+  font-size: 1rem;
+}
 .card h2 .badge {
   margin-right: 8px;
 }

@@ -58,7 +58,7 @@ export interface Game {
   teams: Team[];
   /** standard だけ */
   firstAnswererId: PlayerId | null;
-  /** standard = 人数、duet = 7 */
+  /** standard = 人数×周数、duet = 7 */
   totalRounds: number;
   /** duet は常に false */
   useFigureCards: boolean;
